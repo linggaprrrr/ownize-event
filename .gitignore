@@ -1,0 +1,13 @@
+node_modules
+dist
+*.local
+
+# Env files stay local; .env.example is the tracked template.
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log
+.vscode
+.idea
