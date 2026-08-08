@@ -1,13 +1,13 @@
 :root {
-  --bg: #0e1116;
-  --surface: #171b22;
-  --line: #232833;
-  --line-strong: #2c323d;
-  --text: #f8f9fa;
-  --muted: #9aa3af;
-  --dim: #6c757d;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --line: #e6e9ee;
+  --line-strong: #d3d8e0;
+  --text: #1a1d23;
+  --muted: #5b6472;
+  --dim: #7b8494;
   --brand: #017dc5;
-  --danger: #f87171;
+  --danger: #d92d20;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -29,6 +29,9 @@ html, body {
 }
 
 .wrap { width: 100%; max-width: 560px; }
+/* Only while the download dock is on screen — otherwise every other view
+   carries dead space at the bottom for a bar that isn't there. */
+.wrap.docked { padding-bottom: 96px; }
 
 .eyebrow {
   font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
@@ -45,6 +48,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .card {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 20px; padding: 28px 22px; text-align: center;
+  box-shadow: 0 6px 18px rgba(26, 29, 35, 0.05);
 }
 
 .btn {
@@ -61,17 +65,53 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 
 .tile {
   position: relative; display: block; aspect-ratio: 1; border-radius: 14px;
-  overflow: hidden; background: var(--line); text-decoration: none;
+  overflow: hidden; background: var(--line); padding: 0; cursor: pointer;
+  border: 2px solid transparent; transition: border-color 0.15s, transform 0.12s;
+  -webkit-appearance: none;
 }
 .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tile .dl {
-  position: absolute; right: 7px; bottom: 7px; width: 30px; height: 30px;
-  border-radius: 999px; background: rgba(14, 17, 22, 0.72); backdrop-filter: blur(6px);
+.tile:active { transform: scale(0.97); }
+.tile.on { border-color: var(--brand); }
+/* Unselected photos recede so the selection reads at a glance on a small screen. */
+.tile:not(.on) img { opacity: 0.62; }
+
+.tile .check {
+  position: absolute; right: 7px; top: 7px; width: 24px; height: 24px;
+  border-radius: 999px; border: 2px solid #fff; background: rgba(14, 17, 22, 0.32);
   display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
-.tile .dl svg { width: 15px; height: 15px; stroke: #fff; }
+.tile .check svg { width: 13px; height: 13px; stroke: #fff; opacity: 0; }
+.tile.on .check { background: var(--brand); border-color: var(--brand); }
+.tile.on .check svg { opacity: 1; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
+
+.free {
+  display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+  background: #e7f6ee; color: #0f7a43; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+
+.link {
+  border: 0; background: none; padding: 6px 2px; font-family: inherit;
+  font-size: 14px; font-weight: 700; color: var(--brand); cursor: pointer;
+}
+
+/* Docked so the action stays reachable with a thumb no matter how far the
+   guest has scrolled through their photos. */
+.dock {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(520px, calc(100% - 40px));
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 16px 20px; border-radius: 14px;
+  background: var(--brand); color: #fff; text-decoration: none;
+  font-size: 16px; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(1, 125, 197, 0.34);
+}
+.dock:active { transform: translateX(-50%) scale(0.985); }
+.dock svg { width: 18px; height: 18px; stroke: #fff; }
 
 .icon-lg {
   width: 56px; height: 56px; border-radius: 999px; background: var(--line);
@@ -89,4 +129,167 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 footer {
   margin-top: 36px; text-align: center; font-size: 12px; font-weight: 700;
   letter-spacing: 0.07em; text-transform: uppercase; color: var(--brand); opacity: 0.5;
+}
+
+/* Live camera stage. The preview is mirrored because an unmirrored selfie
+   feels backwards to the person framing it; the captured frame is not (see
+   capture() in App.vue). */
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 62dvh;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #10131a;
+}
+@media (min-width: 480px) { .stage { aspect-ratio: 4 / 3; } }
+
+.stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scaleX(-1);
+}
+
+/* Framing hint only — nothing is cropped to it. */
+.guide {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 58%;
+  aspect-ratio: 3 / 4;
+  border: 2px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Watermark disclosure. Reassurance, not a warning — muted, but the payoff
+   ("bersih tanpa watermark") is bolded because that is the bit guests need. */
+.note {
+  display: flex; align-items: flex-start; gap: 9px;
+  margin: 18px 0 0; padding: 12px 14px;
+  border-radius: 12px; background: #eaf4fb; border: 1px solid #d3e7f5;
+  font-size: 13px; line-height: 1.5; color: #275c80; text-align: left;
+}
+.note svg { width: 16px; height: 16px; stroke: var(--brand); flex: none; margin-top: 1px; }
+.note b { font-weight: 700; color: #1c4a69; }
+
+/* Secondary to the download dock: sized to its label, not full width, so the
+   primary action stays the obvious one. */
+.restart {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 16px auto 0; padding: 11px 20px;
+  border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.restart:active { transform: scale(0.97); }
+.restart svg { width: 15px; height: 15px; stroke: var(--muted); }
+
+/* ── Scan target ─────────────────────────────────────────────────────────────
+   A sweeping line inside a framing bracket: it reads as "this will look at
+   your face" without a single frame of video, so it costs no camera prompt. */
+.scanner {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  margin: 4px auto 22px;
+}
+
+.scanner svg { width: 100%; height: 100%; display: block; }
+.scanner .brackets { stroke: var(--brand); }
+.scanner .face { stroke: var(--line-strong); }
+
+/* The band that travels down the frame. */
+.sweep {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(rgba(1, 125, 197, 0), rgba(1, 125, 197, 0.22));
+  border-bottom: 2px solid var(--brand);
+  box-shadow: 0 2px 8px rgba(1, 125, 197, 0.3);
+  animation: sweep 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes sweep {
+  0%   { top: 8px;  opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { top: 74px; opacity: 0; }
+}
+
+/* Reduced motion: keep the visual, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .sweep { animation: none; top: 41px; opacity: 0.8; }
+}
+
+/* ── Tips ─────────────────────────────────────────────────────────────────── */
+.tips {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.tips li {
+  position: relative;
+  padding-inline-start: 24px;
+  margin-bottom: 9px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.tips li:last-child { margin-bottom: 0; }
+
+/* Checkmark drawn in CSS — three lines beat shipping three more SVGs. */
+.tips li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 4px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--brand);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* ── Steps ────────────────────────────────────────────────────────────────── */
+.steps {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.steps li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.steps b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--brand);
+  font-size: 11px;
 }
