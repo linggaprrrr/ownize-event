@@ -40,7 +40,7 @@ Two things the host must do:
 
 ```nginx
 server {
-  server_name downloadmyphoto.com;
+  server_name fotolovgo.com;
   root /var/www/ownize-event-web/dist;
 
   location / { try_files $uri $uri/ /index.html; }
