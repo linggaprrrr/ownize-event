@@ -38,7 +38,9 @@ html, body {
   color: var(--brand); font-weight: 700; margin-bottom: 10px;
 }
 
-h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+/* Clamped rather than fixed: 28px pushes the headline to three lines on a
+   320px phone, and event names are longer than anything here. */
+h1 { margin: 0 0 8px; font-size: clamp(24px, 7.4vw, 28px); line-height: 1.2; font-weight: 700; text-wrap: balance; }
 h2 { margin: 0; font-size: 16px; font-weight: 700; }
 
 .sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
@@ -130,6 +132,8 @@ footer {
   margin-top: 36px; text-align: center; font-size: 12px; font-weight: 700;
   letter-spacing: 0.07em; text-transform: uppercase; color: var(--brand); opacity: 0.5;
 }
+/* Parent brand recedes — the guest-facing name is the one that should read. */
+footer span { font-weight: 600; color: var(--dim); }
 
 /* Live camera stage. The preview is mirrored because an unmirrored selfie
    feels backwards to the person framing it; the captured frame is not (see
@@ -293,3 +297,100 @@ footer {
   color: var(--brand);
   font-size: 11px;
 }
+
+/* ── Landing ──────────────────────────────────────────────────────────────── */
+
+/* Hero: nine photo tiles, a scan band travelling down them, three lighting up
+   in its wake. Which three is decided by :nth-child below, so the markup stays
+   a bare v-for and the choreography lives entirely here. */
+.hero { position: relative; width: 192px; margin: 2px auto 24px; }
+
+.hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.hero-grid span {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: var(--line);
+  border: 2px solid transparent;
+}
+
+/* One shared duration and no animation-delay, because a delay shifts a tile's
+   whole cycle — it would still be lit while the next band was overhead. Each
+   row instead lights at its own point inside the same 4.2s and they all clear
+   together at 92%, so the loop reads as one pass rather than three. */
+.hero-grid span:nth-child(2) { animation: hit-top 4.2s ease-out infinite; }
+.hero-grid span:nth-child(4) { animation: hit-mid 4.2s ease-out infinite; }
+.hero-grid span:nth-child(9) { animation: hit-low 4.2s ease-out infinite; }
+
+@keyframes hit-top {
+  0%, 15%   { border-color: transparent; background: var(--line); }
+  17%       { transform: scale(0.93); }
+  20%, 92%  { border-color: var(--brand); background: #dceefa; transform: none; }
+  96%, 100% { border-color: transparent; background: var(--line); }
+}
+@keyframes hit-mid {
+  0%, 37%   { border-color: transparent; background: var(--line); }
+  39%       { transform: scale(0.93); }
+  42%, 92%  { border-color: var(--brand); background: #dceefa; transform: none; }
+  96%, 100% { border-color: transparent; background: var(--line); }
+}
+@keyframes hit-low {
+  0%, 57%   { border-color: transparent; background: var(--line); }
+  59%       { transform: scale(0.93); }
+  62%, 92%  { border-color: var(--brand); background: #dceefa; transform: none; }
+  96%, 100% { border-color: transparent; background: var(--line); }
+}
+
+.hero-sweep {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(rgba(1, 125, 197, 0), rgba(1, 125, 197, 0.2));
+  border-bottom: 2px solid var(--brand);
+  box-shadow: 0 2px 10px rgba(1, 125, 197, 0.28);
+  animation: hero-sweep 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes hero-sweep {
+  0%        { top: -10px; opacity: 0; }
+  10%, 62%  { opacity: 1; }
+  72%, 100% { top: 100%; opacity: 0; }
+}
+
+/* Reduced motion: keep the finished state, drop the travelling band. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-sweep { display: none; }
+  .hero-grid span { animation: none !important; }
+  .hero-grid span:nth-child(2),
+  .hero-grid span:nth-child(4),
+  .hero-grid span:nth-child(9) { border-color: var(--brand); background: #dceefa; }
+}
+
+.how { list-style: none; margin: 4px 0 0; padding: 0; text-align: left; }
+
+.how li {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.how li:first-child { border-top: 0; padding-top: 0; }
+
+.how b {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.how strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.how span { font-size: 13px; line-height: 1.45; color: var(--muted); }

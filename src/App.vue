@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { eventIdFromPath, getEvent, searchByFace, zipUrl } from './api'
 
-// One of: loading | blocked | scan | camera | searching | results
+// One of: loading | landing | blocked | scan | camera | searching | results
 const view = ref('loading')
 const event = ref(null)
 const photos = ref([])
@@ -40,11 +40,13 @@ function block(title, body) {
 }
 
 onMounted(async () => {
-  if (!eventId) return block('Galeri tidak ditemukan', 'Periksa kembali tautan atau QR yang kamu pindai.')
+  // No event in the path means someone typed the domain rather than scanning a
+  // QR — that is a first impression, not an error. A malformed id still is one.
+  if (!eventId) return (view.value = 'landing')
   try {
     const data = await getEvent(eventId)
     event.value = data
-    document.title = `${data.name} — Ownize`
+    document.title = `${data.name} — Fotolovgo`
     if (data.state !== 'live') {
       const { title, body } = BLOCKED_COPY[data.state](data)
       return block(title, body)
@@ -187,12 +189,55 @@ function rescan() {
 <template>
   <div class="wrap" :class="{ docked: view === 'results' && selected.size }">
     <header style="text-align: center; margin-bottom: 28px;">
-      <div class="eyebrow">Event Gallery</div>
-      <h1>{{ event?.name || 'Event Gallery' }}</h1>
-      <p v-if="view === 'scan' || view === 'searching'" class="sub">
+      <div class="eyebrow">{{ view === 'landing' ? 'Fotolovgo' : 'Event Gallery' }}</div>
+      <h1 v-if="view === 'landing'">Foto acaramu, temukan lewat wajahmu.</h1>
+      <h1 v-else>{{ event?.name || 'Event Gallery' }}</h1>
+      <p v-if="view === 'landing'" class="sub">Gratis, dan tanpa perlu daftar akun.</p>
+      <p v-else-if="view === 'scan' || view === 'searching'" class="sub">
         Scan wajah kamu, lalu unduh fotomu — gratis.
       </p>
     </header>
+
+    <!-- Root of the domain: nobody arrives here with an event, so explain what
+         this is and where the QR comes from instead of showing "not found". -->
+    <div v-if="view === 'landing'" class="card">
+      <!-- The whole product in one loop: a wall of event photos, a scan passing
+           over it, and only the guest's own photos lighting up behind it. -->
+      <div class="hero" aria-hidden="true">
+        <div class="hero-grid"><span v-for="n in 9" :key="n" /></div>
+        <span class="hero-sweep" />
+      </div>
+      <ol class="how">
+        <li>
+          <b>1</b>
+          <div>
+            <strong>Pindai QR di acara</strong>
+            <span>Penyelenggara memasang kode QR galeri di lokasi acara.</span>
+          </div>
+        </li>
+        <li>
+          <b>2</b>
+          <div>
+            <strong>Pindai wajahmu</strong>
+            <span>Satu selfie, lalu kami carikan foto yang ada kamu di dalamnya.</span>
+          </div>
+        </li>
+        <li>
+          <b>3</b>
+          <div>
+            <strong>Unduh fotomu</strong>
+            <span>Resolusi penuh, tanpa watermark, tanpa biaya.</span>
+          </div>
+        </li>
+      </ol>
+
+      <p class="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" />
+        </svg>
+        <span>Galeri hanya terbuka lewat tautan atau QR dari penyelenggara acaramu.</span>
+      </p>
+    </div>
 
     <!-- Loading -->
     <div v-if="view === 'loading'" class="card">
@@ -334,6 +379,6 @@ function rescan() {
       Unduh {{ selected.size }} foto
     </a>
 
-    <footer>Ownize</footer>
+    <footer>Fotolovgo <span>by Ownize</span></footer>
   </div>
 </template>
